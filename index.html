@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c313a">
+<title>Mi Biblioteca de Notas</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:sans-serif;margin:0;background:#f4f4f9;color:#222;height:100vh;height:100dvh;overflow:hidden}
+.oculta{display:none!important}
+button{cursor:pointer;border:0;border-radius:8px;padding:9px 12px;font-size:14px}
+.azul{background:#4a90e2;color:#fff;font-weight:bold}
+.oscuro{background:#2c313a;color:#fff}
+.vista{height:100%;overflow-y:auto;padding:20px}
+header{display:flex;gap:10px;align-items:center;margin-bottom:20px}
+header h1{font-size:22px;margin:0;flex:1}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+@media(max-width:600px){#grid{grid-template-columns:repeat(2,1fr)}}
+.libro{position:relative;text-align:center;cursor:pointer;width:100%;max-width:180px;justify-self:center}
+.portada{aspect-ratio:1;border:2px solid #2c313a;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden}
+.portada img{width:100%;height:100%;object-fit:cover}
+.nombre{margin-top:8px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lapiz{position:absolute;top:8px;right:8px;background:#000a;padding:6px}
+.fondo{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:10}
+.caja{background:#fff;padding:20px;border-radius:12px;width:290px;display:flex;flex-direction:column;gap:12px}
+#colores{display:flex;gap:8px}
+#colores button{width:32px;height:32px;border-radius:50%;border:2px solid #2c313a}
+#vista-libro{display:flex;height:100%}
+#lado{width:200px;background:#2c313a;color:#fff;display:flex;flex-direction:column;gap:8px;padding:12px}
+#titulo-libro{font-weight:bold;text-decoration:underline dotted;cursor:pointer}
+#caps{flex:1;overflow-y:auto}
+.cap{display:flex;align-items:center;background:#fff1;border-radius:6px;margin-bottom:6px;padding-left:10px;cursor:pointer}
+.cap span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap button{background:none}
+.cap.activo,.chip.activo{background:#4a90e2;color:#fff}
+#panel{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:14px}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#temas{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
+.chip{background:#e0e3ea;border-radius:20px;white-space:nowrap}
+#titulo-tema{flex:1;min-width:0;font-size:18px;font-weight:bold;padding:8px;border:1px solid #ccc;border-radius:8px}
+#editor{flex:1;overflow-y:auto;background:#fff;border:1px solid #ccc;border-radius:8px;padding:15px;line-height:1.5}
+#estado{font-size:12px;color:#27ae60}
+.tarjeta{background:#fff;border-radius:12px;padding:14px;margin-bottom:16px}
+.tarjeta h2{font-size:17px;margin:0 0 8px}
+.noticia{display:flex;gap:10px;align-items:center;border-top:1px solid #eee;padding:8px 0;color:inherit;text-decoration:none;font-size:14px}
+.noticia img{width:50px;height:65px;object-fit:cover;border-radius:6px}
+.noticia small{display:block;color:#666}
+</style>
+</head>
+<body>
+
+<div id="vista-inicio" class="vista">
+  <header>
+    <h1>Mis Libros</h1>
+    <button id="ir-noticias" class="oscuro">📰 Noticias</button>
+    <button id="nuevo-libro" class="azul">+</button>
+    <button id="abrir-menu">⋮</button>
+  </header>
+  <div id="grid"></div>
+</div>
+
+<div id="vista-libro" class="oculta">
+  <div id="lado">
+    <button id="volver">← Inicio</button>
+    <div id="titulo-libro"></div>
+    <button id="nuevo-cap" class="azul">+ Capítulo</button>
+    <div id="caps"></div>
+  </div>
+  <div id="panel">
+    <div id="temas" class="fila"></div>
+    <div class="fila">
+      <input id="titulo-tema" placeholder="Nombre del tema...">
+      <button id="borrar-tema">🗑️</button>
+    </div>
+    <div class="fila" id="formato">
+      <button data-f="bold"><b>B</b></button>
+      <button data-f="italic"><i>I</i></button>
+      <button data-f="underline"><u>U</u></button>
+      <select id="tamano"><option value="3">Normal</option><option value="4">Mediana</option><option value="5">Grande</option><option value="6">Título</option></select>
+      <input type="color" id="color-letra" value="#222222">
+    </div>
+    <div id="editor"></div>
+    <div id="estado">Listo.</div>
+  </div>
+</div>
+
+<div id="vista-noticias" class="vista oculta">
+  <header>
+    <button id="volver-noticias">← Inicio</button>
+    <h1>Mis Intereses</h1>
+    <button id="actualizar" class="azul">↻</button>
+  </header>
+  <div class="tarjeta"><h2>Medicina</h2><div id="n-medicina"></div></div>
+  <div class="tarjeta"><h2>Animes en emisión</h2><div id="n-anime"></div></div>
+  <div class="tarjeta"><h2>Trading</h2><div id="n-trading"></div></div>
+</div>
+
+<div id="modal-portada" class="fondo oculta">
+  <div class="caja">
+    <b>Editar portada</b>
+    <label>Imagen: <input type="file" id="imagen" accept="image/*"></label>
+    <label>Emoji: <input id="emoji" size="4"></label>
+    <div id="colores"></div>
+    <button id="quitar-imagen">Quitar imagen</button>
+    <button id="cerrar-portada" class="oscuro">Listo</button>
+  </div>
+</div>
+
+<div id="modal-menu" class="fondo oculta">
+  <div class="caja">
+    <b>Pasar mis notas</b>
+    <button id="exportar" class="azul">⬇️ Guardar copia (archivo)</button>
+    <label>⬆️ Cargar copia: <input type="file" id="importar" accept=".json,application/json"></label>
+    <button id="cerrar-menu" class="oscuro">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CLAVE = 'mis_libros_app';
+const COLORES = ['#e3f2fd','#fce4ec','#e8f5e9','#fff3e0','#f3e5f5','#e0f7fa'];
+const uid = () => Date.now() + Math.floor(Math.random() * 1e6);
+const temaNuevo = () => ({ id: uid(), titulo: 'Tema 1', contenido: '' });
+const capNuevo = n => ({ id: uid(), nombre: 'Capítulo ' + n, temas: [temaNuevo()] });
+
+let datos = JSON.parse(localStorage.getItem(CLAVE)) || [];
+let libro, cap, tema;
+
+function guardar() {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(datos));
+    $('estado').textContent = 'Guardado ✔';
+  } catch (e) {
+    alert('No se pudo guardar: memoria llena. Quita alguna imagen.');
+  }
+}
+
+function el(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto) e.textContent = texto;
+  return e;
+}
+
+// Quita código dañino de notas importadas
+function limpiar(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  doc.querySelectorAll('script,iframe,object,embed').forEach(n => n.remove());
+  doc.querySelectorAll('*').forEach(n => [...n.attributes].forEach(a => {
+    if (a.name.startsWith('on') || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+  }));
+  return doc.body.innerHTML;
+}
+
+function ver(id) {
+  ['vista-inicio','vista-libro','vista-noticias'].forEach(v => $(v).classList.toggle('oculta', v !== id));
+}
+
+function pintarInicio() {
+  $('grid').innerHTML = '';
+  datos.forEach((l, i) => {
+    const caja = el('div', 'libro');
+    const portada = el('div', 'portada');
+    portada.style.background = l.color || COLORES[i % COLORES.length];
+    if (l.imagen) {
+      const img = el('img'); img.src = l.imagen; portada.append(img);
+    } else portada.textContent = l.icono || '📘';
+    const lapiz = el('button', 'lapiz', '✏️');
+    lapiz.onclick = e => {
+      e.stopPropagation();
+      libro = l;
+      $('imagen').value = '';
+      $('emoji').value = l.icono || '📘';
+      $('modal-portada').classList.remove('oculta');
+    };
+    caja.onclick = () => {
+      libro = l; cap = l.capitulos[0]; tema = cap?.temas[0];
+      ver('vista-libro'); pintarLibro();
+    };
+    caja.append(portada, el('div', 'nombre', l.nombre), lapiz);
+    $('grid').append(caja);
+  });
+  if (!datos.length) $('grid').textContent = 'Toca + para crear tu primer libro.';
+}
+
+function pintarLibro() {
+  $('titulo-libro').textContent = libro.nombre;
+  $('caps').innerHTML = '';
+  libro.capitulos.forEach(c => {
+    const fila = el('div', 'cap' + (c === cap ? ' activo' : ''));
+    const editar = el('button', '', '✏️');
+    editar.onclick = e => {
+      e.stopPropagation();
+      const n = prompt('Nombre del capítulo:', c.nombre)?.trim();
+      if (n) { c.nombre = n; guardar(); pintarLibro(); }
+    };
+    fila.onclick = () => { cap = c; tema = c.temas[0]; pintarLibro(); };
+    fila.append(el('span', '', c.nombre), editar);
+    $('caps').append(fila);
+  });
+
+  $('temas').innerHTML = '';
+  cap?.temas.forEach(t => {
+    const chip = el('button', 'chip' + (t === tema ? ' activo' : ''), t.titulo || 'Sin título');
+    chip.onclick = () => { tema = t; pintarLibro(); };
+    $('temas').append(chip);
+  });
+  const mas = el('button', 'chip', '+ Tema');
+  mas.onclick = () => {
+    if (!cap) return;
+    tema = { ...temaNuevo(), titulo: 'Nuevo tema' };
+    cap.temas.push(tema); guardar(); pintarLibro();
+  };
+  $('temas').append(mas);
+
+  $('titulo-tema').disabled = !tema;
+  $('titulo-tema').value = tema?.titulo || '';
+  $('editor').contentEditable = !!tema;
+  $('editor').innerHTML = limpiar(tema?.contenido);
+}
+
+function actualizarTema() {
+  if (!tema) return;
+  tema.titulo = $('titulo-tema').value;
+  tema.contenido = $('editor').innerHTML;
+  const chip = $('temas').querySelector('.activo');
+  if (chip) chip.textContent = tema.titulo || 'Sin título';
+  guardar();
+}
+$('titulo-tema').oninput = $('editor').oninput = actualizarTema;
+
+function formato(comando, valor) {
+  $('editor').focus();
+  document.execCommand(comando, false, valor);
+  actualizarTema();
+}
+document.querySelectorAll('[data-f]').forEach(b => {
+  b.onmousedown = e => e.preventDefault();
+  b.onclick = () => formato(b.dataset.f);
+});
+$('tamano').onchange = e => formato('fontSize', e.target.value);
+$('color-letra').onchange = e => formato('foreColor', e.target.value);
+
+$('nuevo-libro').onclick = () => {
+  const nombre = prompt('Nombre del nuevo libro:')?.trim();
+  if (!nombre) return;
+  datos.push({ id: uid(), nombre, capitulos: [capNuevo(1)] });
+  guardar(); pintarInicio();
+};
+$('titulo-libro').onclick = () => {
+  const n = prompt('Nuevo nombre:', libro.nombre)?.trim();
+  if (n) { libro.nombre = n; guardar(); pintarLibro(); }
+};
+$('nuevo-cap').onclick = () => {
+  cap = capNuevo(libro.capitulos.length + 1); tema = cap.temas[0];
+  libro.capitulos.push(cap); guardar(); pintarLibro();
+};
+$('borrar-tema').onclick = () => {
+  if (!tema || !confirm('¿Borrar este tema?')) return;
+  cap.temas = cap.temas.filter(t => t !== tema);
+  tema = cap.temas[0]; guardar(); pintarLibro();
+};
+$('volver').onclick = $('volver-noticias').onclick = () => { ver('vista-inicio'); pintarInicio(); };
+
+// Portadas
+const cambiar = () => { guardar(); pintarInicio(); };
+COLORES.forEach(c => {
+  const b = el('button'); b.style.background = c;
+  b.onclick = () => { libro.color = c; delete libro.imagen; cambiar(); };
+  $('colores').append(b);
+});
+$('emoji').onchange = e => { libro.icono = e.target.value.trim(); cambiar(); };
+$('imagen').onchange = async e => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  const foto = await createImageBitmap(archivo);
+  const k = Math.min(1, 400 / Math.max(foto.width, foto.height));
+  const lienzo = el('canvas');
+  lienzo.width = foto.width * k; lienzo.height = foto.height * k;
+  lienzo.getContext('2d').drawImage(foto, 0, 0, lienzo.width, lienzo.height);
+  libro.imagen = lienzo.toDataURL('image/jpeg', 0.8);
+  cambiar();
+};
+$('quitar-imagen').onclick = () => { delete libro.imagen; cambiar(); };
+$('cerrar-portada').onclick = () => $('modal-portada').classList.add('oculta');
+
+// Pasar notas entre dispositivos
+$('abrir-menu').onclick = () => $('modal-menu').classList.remove('oculta');
+$('cerrar-menu').onclick = () => $('modal-menu').classList.add('oculta');
+$('exportar').onclick = () => {
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(datos)], { type: 'application/json' }));
+  a.download = 'mis-notas-' + new Date().toLocaleDateString('sv') + '.json';
+  a.click();
+};
+$('importar').onchange = async e => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  try {
+    const nuevos = JSON.parse(await archivo.text());
+    if (!Array.isArray(nuevos) || !nuevos.every(l => l.nombre && Array.isArray(l.capitulos))) throw 0;
+    const reemplazar = nuevos.some(n => datos.some(l => l.id === n.id)) &&
+      confirm('Hay libros repetidos.\nAceptar: reemplazarlos con los del archivo.\nCancelar: conservar ambos.');
+    nuevos.forEach(n => {
+      const i = datos.findIndex(l => l.id === n.id);
+      if (i < 0) datos.push(n);
+      else if (reemplazar) datos[i] = n;
+      else datos.push({ ...n, id: uid(), nombre: n.nombre + ' (copia)' });
+    });
+    cambiar();
+    alert('Notas cargadas ✔');
+  } catch (err) {
+    alert('Ese archivo no es una copia válida.');
+  }
+  e.target.value = '';
+};
+
+// Noticias
+function noticia(titulo, detalle, enlace, imagen) {
+  const a = el('a', 'noticia');
+  a.href = enlace; a.target = '_blank'; a.rel = 'noopener';
+  if (imagen) { const i = el('img'); i.src = imagen; a.append(i); }
+  const texto = el('div');
+  texto.append(el('b', '', titulo), el('small', '', detalle));
+  a.append(texto);
+  return a;
+}
+async function seccion(id, obtener) {
+  $(id).textContent = 'Buscando...';
+  try {
+    const filas = await obtener();
+    $(id).replaceChildren(...filas);
+    if (!filas.length) $(id).textContent = 'No hay resultados recientes.';
+  } catch (e) {
+    $(id).textContent = 'No se pudieron cargar. Intenta más tarde.';
+  }
+}
+async function rss(busqueda) {
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(busqueda)}&hl=es-419&gl=MX&ceid=MX:es-419`;
+  const json = await (await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url))).json();
+  if (json.status !== 'ok') throw 0;
+  const fecha = t => new Date(t.replace(' ', 'T') + 'Z');
+  return json.items.sort((a, b) => fecha(b.pubDate) - fecha(a.pubDate)).slice(0, 5)
+    .map(n => noticia(n.title, fecha(n.pubDate).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }), n.link));
+}
+async function animes() {
+  const json = await (await fetch('https://api.jikan.moe/v4/seasons/now?limit=5')).json();
+  return json.data.map(a => noticia(a.title, 'Episodios: ' + (a.episodes || '?'), a.url, a.images.jpg.image_url));
+}
+function noticias() {
+  seccion('n-medicina', () => rss('"guía de práctica clínica" OR "guías de práctica clínica" when:30d'));
+  seccion('n-anime', animes);
+  seccion('n-trading', () => rss('trading OR forex OR bitcoin when:2d'));
+}
+$('ir-noticias').onclick = () => { ver('vista-noticias'); noticias(); };
+$('actualizar').onclick = noticias;
+
+pintarInicio();
+</script>
+</body>
+</html>
